@@ -1,0 +1,19 @@
+{
+  "project": "16_PS",
+  "updated": "2026-10-18",
+  "audio": [
+    {
+      "role": "background music",
+      "runtime": "src\\bgm-player.js",
+      "asset": "src/assets/audio/bgm_main_loop.wav",
+      "source": "existing local asset",
+      "behavior": "one decoded loop after trusted gesture; retry; visibility suspend/resume",
+      "derivation": {
+        "original": "C:/work/project-resume/games/16_PS/public/assets/audio/original/bgm-loop.ogg",
+        "originalSha256": "324bb691a715a51875973079f9e0706fc81168203401725d4131d0fa1528c621",
+        "processing": "20ms cyclic linear crossfade; lossless PCM WAV avoids Vorbis encoder loop padding",
+        "runtimeSha256": "f7ea9f650e73c034beb37ae9fcb43e82baab3d9731fcfd28091176222457df21"
+      }
+    }
+  ]
+}
