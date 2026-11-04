@@ -1,5 +1,30 @@
 # PokerStrike
 
+<!-- PORTFOLIO-GDD-20261104:START -->
+## 2026-11-04 구현 대조 및 GDD 현행화
+
+- **현재 제품 정의**: 포커핸드를 구성해 전투/방어와 덱 성장을 판단하는 카드전략게임.
+- **핵심 경험 / 흐름**: 카드뽑기/핸드조합 → 족보효과로공격/방어 → 웨이브회고 → 강화카드선택 → 다음웨이브.
+- **이번 확인 소스**: C:\work\project-resume\games\16_PS
+- **소스 버전**: 0.4.1
+- **확인 시 Git 기준**: backup/2026-10-02-recovered-local / afac0545ee71a3bd5e1186d065c04b6968419e60
+- **현재 작업 상태**: 커밋되지 않은 변경 있음. 완료·원격 반영과 구분한다.
+- **이번 검증 범위**: 2026-11-04 문서·선택 소스·Git 메타데이터 읽기 확인. 제품 테스트·빌드 재실행 없음. 과거 PASS 날짜를 오늘로 갱신하지 않음.
+- **구현 / 문서 근거 [existing_document_report]**: 웨이브회고2줄과3개강화카드를함께제시하는개선·134테스트기록이기존GDD에있다.
+- **근거 파일**: C:/work/project-resume/games/16_PS/docs/PokerStrike_GDD.md
+- **구현 / 문서 근거 [existing_document_report]**: 복원0.4.1과원격master1.0.2는구분하며원격PNG렌더링/캐릭터/HP프레임/NineSlice를복원코드로덮어쓰지않는정책이명시됐다.
+- **근거 파일**: C:/work/project-resume/games/16_PS/docs/PokerStrike_GDD.md
+- **구현 / 문서 근거 [source_structure_observed]**: 현재복원소스에는cards/HandEvaluator, combat/CombatManager, economy,grid,units,stages,roguelite모듈이존재한다.
+- **근거 파일**: C:/work/project-resume/games/16_PS/src
+- **이전 검증 기록 (이번 재실행 아님)**: 2026-09-23 전체134테스트+build기록; 2026-10-14 로컬복원160테스트+웹빌드기록. 별도원격1.0.2검증으로합치지않음.
+- **미완료 / 제한**: 원격1.0.2와현재복원0.4.1계보차이; GDDLFS EXE404/skip-smudge기록.
+- **미완료 / 제한**: 현재패키지/EXE/전체웨이브회고수동대응미검증.
+- **다음 행동**: 원격1.0.2검증기록과현재작업분기계보를정합화한뒤기존강화/회고UI를확인한다.
+
+<!-- PORTFOLIO-GDD-20261104:END -->
+
+
+
 - 문서 유형: 게임
 - 문서 버전: 1.1
 - 프로젝트 버전: 0.4.1
