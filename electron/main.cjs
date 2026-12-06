@@ -3,6 +3,11 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
+const { startupOptions } = require('./startup-options.cjs');
+const startup = startupOptions(process.argv);
+if (startup.userData) app.setPath('userData', startup.userData);
+if (startup.hidden) app.commandLine.appendSwitch('mute-audio');
+
 let staticServer = null;
 
 const MIME_TYPES = {
@@ -48,6 +53,8 @@ function createStaticServer(distDir) {
 
 async function createWindow() {
   const win = new BrowserWindow({
+    show: !startup.hidden,
+    paintWhenInitiallyHidden: true,
     width: 640,
     height: 1000,
     minWidth: 640,
@@ -56,16 +63,19 @@ async function createWindow() {
     backgroundColor: '#0d1117',
     resizable: true,
     webPreferences: {
+      backgroundThrottling: !startup.hidden,
       nodeIntegration: false,
       contextIsolation: true,
     },
   });
 
+  if (startup.hidden) win.webContents.setAudioMuted(true);
   const distDir = path.join(__dirname, '..', 'dist');
   if (!staticServer) staticServer = await createStaticServer(distDir);
   const { port } = staticServer.address();
   await win.loadURL(`http://127.0.0.1:${port}/index.html`);
   win.setMenuBarVisibility(false);
+  if (startup.hidden) console.log('HIDDEN_TEST_STATE ' + JSON.stringify({visible:win.isVisible(),focused:win.isFocused(),muted:win.webContents.isAudioMuted(),userData:app.getPath('userData')}));
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);

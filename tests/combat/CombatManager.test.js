@@ -28,12 +28,15 @@ function createScene() {
     y: 0,
     row: 0,
     isAerial: false,
+    hp: 20,
+    shield: 0,
     maxHp: 20,
     reward: 0,
     type: 'basic',
     takeDamage(amount) {
       this.lastDamage = amount;
-      return false;
+      this.hp = Math.max(0, this.hp - amount);
+      return this.hp <= 0;
     },
   };
 
@@ -280,8 +283,10 @@ describe('CombatManager', () => {
   it('marks lethal attack feedback when the target dies', () => {
     const scene = createScene();
     scene.events = { emitted: [], emit(type, payload) { this.emitted.push({ type, payload }); } };
+    scene.enemy.hp = 10;
     scene.enemy.takeDamage = function takeDamage(amount) {
       this.lastDamage = amount;
+      this.hp = 0;
       return true;
     };
     const manager = new CombatManager(scene);
@@ -330,7 +335,7 @@ describe('CombatManager', () => {
       payload: expect.objectContaining({
         kind: 'status',
         status: 'slow',
-        damage: 8,
+        damage: 0,
         x: 40,
         y: 0,
       }),

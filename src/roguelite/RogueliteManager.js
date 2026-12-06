@@ -56,9 +56,9 @@ export default class RogueliteManager {
       .reduce((s, u) => s + u.bonus, 0);
   }
 
-  getReplaceCostBonus() {
+  getReplaceCostBonus(handRank) {
     return this.upgrades
-      .filter(u => u.type === 'replaceCost')
+      .filter(u => u.type === 'replaceCost' && (u.handRank === undefined || u.handRank === handRank))
       .reduce((s, u) => s + u.bonus, 0);
   }
 

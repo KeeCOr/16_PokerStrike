@@ -1,4 +1,5 @@
-﻿import Phaser from 'phaser';
+import Phaser from 'phaser';
+import { setBattleView } from '../ui/BattleView.js';
 import { THEME } from '../theme.js';
 import Grid, { GRID_ROWS, GRID_COLS, CELL_BLOCKED, CELL_EMPTY, CELL_SIZE, GRID_OFFSET_X, GRID_OFFSET_Y } from '../grid/Grid.js';
 import GridRenderer from '../grid/GridRenderer.js';
@@ -18,7 +19,9 @@ import { STAGE_INTRO_LAYOUT } from './StageIntroLayout.js';
 import { ENV_TEXTURES, UI_TEXTURES, preloadArtAssets } from '../assets/art/AssetKeys.js';
 import { preloadAudioAssets } from '../assets/audio/AudioAssetKeys.js';
 import { AUDIO_CUES, playAudioCue } from '../audio/AudioCuePlayer.js';
+import { beginAudioScene } from '../audio/AudioCuePlayer.js';
 import { buildWaveDecisionRecap } from '../combat/HandOutcomePreview.js';
+import {endStageMetrics} from '../metrics.js';
 
 const BASE_HP = 100;
 
@@ -61,6 +64,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   create() {
+    setBattleView(this, true);
+    beginAudioScene(this);
     this.grid = new Grid();
     this.gridRenderer = new GridRenderer(this, this.grid);
     this.unitManager = new UnitManager(this);
@@ -342,6 +347,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _showWaveChoices(resumeFn) {
+    setBattleView(this, false);
     const pool = pickWaveUpgrades(UPGRADE_POOL, this.unitManager.units, this.rogueliteManager, 3);
     const waveRecap = buildWaveDecisionRecap({ plays: this.waveHandPlays, baseHp: this.baseHp });
     this.waveHandPlays = [];
@@ -350,7 +356,7 @@ export default class GameScene extends Phaser.Scene {
     // 전체 화면 가림 + UIScene 입력 차단
     const overlay = this.add.rectangle(320, 480, 640, 960, 0x000000, 0.85).setDepth(20);
     const uiScene = this.scene.get('UIScene');
-    if (uiScene) uiScene.input.enabled = false;
+    if (uiScene) { uiScene.input.enabled = false; uiScene.scene.setVisible(false); }
 
     const titleY = WAVE_CHOICE_LAYOUT.TITLE_Y;
     let titleFrame;
@@ -469,8 +475,9 @@ export default class GameScene extends Phaser.Scene {
 
         this.time.delayedCall(300, () => {
           objs.forEach(o => o.destroy());
-          if (uiScene) uiScene.input.enabled = true;
+          if (uiScene) { uiScene.input.enabled = true; uiScene.scene.setVisible(true); }
           this.economyManager.paused = false;
+          setBattleView(this, true);
           resumeFn();
         });
       });
@@ -552,8 +559,10 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _gameOver() {
+    setBattleView(this, false);
     if (this.gameOver) return;
     this.gameOver = true;
+    endStageMetrics(this,'loss');
     playAudioCue(this, AUDIO_CUES.GAME_OVER);
 
     const layout = GAME_OVER_LAYOUT;
@@ -648,6 +657,7 @@ export default class GameScene extends Phaser.Scene {
     return { bg, text };
   }
   _stageCleared(stageIndex) {
+    endStageMetrics(this,'win');
     if (shouldShowUpgradeTutorialOnStageClear(stageIndex, this.upgradeTutorialShown)) {
       this.upgradeTutorialShown = true;
       this._showUpgradeTutorial(() => this._renderStageCleared(stageIndex));
@@ -657,6 +667,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _showUpgradeTutorial(onDone) {
+    setBattleView(this, false);
     const overlay = this.add.rectangle(320, 480, 640, 960, 0x000000, 0.78).setDepth(30);
     const box = this.add.rectangle(320, 420, 520, 300, THEME.bg.panel, 1)
       .setDepth(31)
@@ -688,6 +699,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _renderStageCleared(stageIndex) {
+    setBattleView(this, false);
     playAudioCue(this, AUDIO_CUES.STAGE_CLEAR);
     const isLast = stageIndex >= STAGES.length - 1;
     const overlay = this.add.rectangle(320, 480, 640, 960, 0x000000, 0.6).setDepth(10);

@@ -6,9 +6,7 @@ function createSceneStub(existingKeys = Object.values(AUDIO_KEYS)) {
   const played = [];
   return {
     sound: {
-      play(key, config) {
-        played.push({ key, config });
-      },
+      add(key) { return { play(config) { played.push({ key, config }); return true; }, stop() {}, destroy() {} }; },
     },
     cache: {
       audio: {

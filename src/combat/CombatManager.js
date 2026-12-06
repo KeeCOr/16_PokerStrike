@@ -240,14 +240,14 @@ export default class CombatManager {
             if (Math.sqrt(dx * dx + dy * dy) <= radiusPx) {
               if (typeof e.applySlow === 'function') {
                 e.applySlow(s.slowAmount, s.slowDuration);
-                this._emitAttackFeedback(unit, e, s.atk, 'status', 'slow');
+                this._emitAttackFeedback(unit, e, 0, 'status', 'slow');
               }
             }
           }
         } else if (!target.slowImmune) {
           if (typeof target.applySlow === 'function') {
             target.applySlow(s.slowAmount, s.slowDuration);
-            this._emitAttackFeedback(unit, target, s.atk, 'status', 'slow');
+            this._emitAttackFeedback(unit, target, 0, 'status', 'slow');
           }
         }
       }
@@ -267,12 +267,12 @@ export default class CombatManager {
             const dy = e.y - target.y;
             if (Math.sqrt(dx * dx + dy * dy) <= radiusPx) {
               e.applyFreeze(s.stunDuration);
-                this._emitAttackFeedback(unit, e, s.atk, 'status', 'stun');
+                this._emitAttackFeedback(unit, e, 0, 'status', 'stun');
             }
           }
         } else {
           target.applyFreeze(s.stunDuration);
-          this._emitAttackFeedback(unit, target, s.atk, 'status', 'stun');
+          this._emitAttackFeedback(unit, target, 0, 'status', 'stun');
         }
       }
 
@@ -290,16 +290,21 @@ export default class CombatManager {
   }
 
   _dealDamage(unit, target, damage) {
+    const beforeHp = target.hp;
+    const beforeShield = target.shield;
     const dead = target.takeDamage(damage);
-    this._emitAttackFeedback(unit, target, damage, dead ? 'kill' : 'damage');
+    const hpDamage = Number.isFinite(beforeHp) && Number.isFinite(target.hp) ? Math.max(0, beforeHp - target.hp) : 0;
+    const shieldAbsorbed = Number.isFinite(beforeShield) && Number.isFinite(target.shield) ? Math.max(0, beforeShield - target.shield) : 0;
+    if (hpDamage > 0 || shieldAbsorbed > 0) this._emitAttackFeedback(unit, target, hpDamage, hpDamage > 0 && dead ? 'kill' : hpDamage > 0 ? 'damage' : 'shield', null, shieldAbsorbed);
     return dead;
   }
 
-  _emitAttackFeedback(unit, target, damage, kind = 'damage', status = null) {
+  _emitAttackFeedback(unit, target, damage, kind = 'damage', status = null, shieldAbsorbed = 0) {
     this.scene.events?.emit?.('attack-feedback', {
       kind,
       status,
       damage,
+      shieldAbsorbed,
       role: unit?.stats?.role,
       suit: unit?.suit,
       enemyType: target?.type,

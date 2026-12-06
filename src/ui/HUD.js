@@ -1,4 +1,4 @@
-﻿import { PANEL_Y } from '../grid/Grid.js';
+import { PANEL_Y } from '../grid/Grid.js';
 import { UI_TEXTURES } from '../assets/art/AssetKeys.js';
 import { THEME } from '../theme.js';
 
@@ -22,13 +22,13 @@ export default class HUD {
     this.scene = scene;
     const panelY = PANEL_Y;
 
-    scene.add.rectangle(320, panelY + 104, 640, 208, THEME.bg.base, 0.98).setDepth(10)
+    scene.add.rectangle(320, panelY + 140, 640, 280, THEME.bg.base, 0.98).setDepth(10)
       .setStrokeStyle(2, 0x17496a, 0.9);
     scene.add.rectangle(320, panelY + 22, 612, 42, 0x050b14, 0.96).setDepth(10)
       .setStrokeStyle(1, THEME.ui.border, 0.75);
-    scene.add.rectangle(320, panelY + 86, 612, 82, 0x0b1725, 0.92).setDepth(10)
+    scene.add.rectangle(320, panelY + 117, 612, 110, 0x0b1725, 0.92).setDepth(10)
       .setStrokeStyle(1, THEME.ui.border, 0.65);
-    scene.add.rectangle(320, panelY + 170, 612, 62, 0x081522, 0.92).setDepth(10)
+    scene.add.rectangle(320, panelY + 234, 612, 82, 0x081522, 0.92).setDepth(10)
       .setStrokeStyle(1, THEME.ui.border, 0.75);
 
     this._drawResourceCluster();

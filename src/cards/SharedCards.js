@@ -8,7 +8,8 @@ export default class SharedCards {
   fill(deck) {
     while (this.cards.length < SHARED_SIZE) {
       const card = deck.draw();
-      if (card) this.cards.push(card);
+      if (card === null || card === undefined) break;
+      this.cards.push(card);
     }
   }
 

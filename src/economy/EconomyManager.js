@@ -47,8 +47,8 @@ export default class EconomyManager {
     return Math.max(1, DRAW_BASE_COST + this.summonCount * DRAW_INCREMENT - this.replaceCount * DRAW_DISCOUNT_PER_REPLACE + bonus);
   }
 
-  getReplaceCost() {
-    const bonus = this.roguelite ? this.roguelite.getReplaceCostBonus() : 0;
+  getReplaceCost(handRank) {
+    const bonus = this.roguelite ? this.roguelite.getReplaceCostBonus(handRank) : 0;
     return Math.max(1, REPLACE_BASE_COST + bonus + this.replaceCount * REPLACE_INCREMENT);
   }
 

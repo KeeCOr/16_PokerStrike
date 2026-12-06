@@ -1,4 +1,5 @@
 import { STAGES } from './StageData.js';
+import {metrics} from '../metrics.js';
 
 export const BASE_ENEMY_COUNT_MULTIPLIER = 6;
 export const ENEMY_STAGE_GROWTH_RATE = 1.35;
@@ -36,6 +37,7 @@ export default class StageManager {
     this.stageIndex = stageIndex;
     this.waveIndex = 0;
     this._startNextWave();
+    if(STAGES[stageIndex]&&this.waveActive){this.metricsRunId=metrics.startRun({mode_id:'stage_defense',stage_id:`stage_${stageIndex}`});this.metricsActive=!!this.metricsRunId;}
   }
 
   _startNextWave() {

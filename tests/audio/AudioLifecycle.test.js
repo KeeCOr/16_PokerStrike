@@ -1,0 +1,17 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { EventEmitter } from 'node:events';
+import { AUDIO_CUES, beginAudioScene, playAudioCue, setEffectsMuted, setEffectsVolume, effectsSnapshot, stopAllEffects } from '../../src/audio/AudioCuePlayer.js';
+function fixture(accepted=true){const handles=[];const scene={events:new EventEmitter(),cache:{audio:{exists:()=>true}},sound:{locked:false,add(){const h=new EventEmitter();Object.assign(h,{play:vi.fn(()=>accepted),stop:vi.fn(),destroy:vi.fn()});handles.push(h);return h;}}};beginAudioScene(scene);return {scene,handles};}
+afterEach(()=>{vi.unstubAllGlobals();stopAllEffects();setEffectsMuted(false);setEffectsVolume(1);vi.useRealTimers();});
+describe('scene owned effects',()=>{
+ it('caps global voices at six and releases completion/error/expiry',()=>{vi.useFakeTimers();const {scene,handles}=fixture();for(let i=0;i<8;i++)playAudioCue(scene,AUDIO_CUES.ATTACK_HIT);expect(handles.length).toBe(6);expect(effectsSnapshot().voices).toBe(6);handles[0].emit('complete');handles[1].emit('error');expect(effectsSnapshot().voices).toBe(4);vi.advanceTimersByTime(2500);expect(effectsSnapshot().voices).toBe(0);});
+ it('reports rejected/locked playback and cleans rejected handles',()=>{const {scene,handles}=fixture(false);expect(playAudioCue(scene,AUDIO_CUES.ATTACK_HIT)).toBe(false);expect(handles[0].destroy).toHaveBeenCalledOnce();scene.sound.locked=true;expect(playAudioCue(scene,AUDIO_CUES.ATTACK_HIT)).toBe(false);expect(effectsSnapshot().voices).toBe(0);});
+ it('mute and volume zero stop existing sound without replay',()=>{const {scene,handles}=fixture();playAudioCue(scene,AUDIO_CUES.ATTACK_HIT);setEffectsMuted(true);expect(handles[0].stop).toHaveBeenCalledOnce();expect(playAudioCue(scene,AUDIO_CUES.ATTACK_HIT)).toBe(false);setEffectsMuted(false);setEffectsVolume(0);expect(playAudioCue(scene,AUDIO_CUES.ATTACK_HIT)).toBe(false);setEffectsVolume(1);expect(effectsSnapshot().voices).toBe(0);});
+ it('shutdown/destroy block late callbacks; explicit new create starts a fresh owner',()=>{const {scene,handles}=fixture();playAudioCue(scene,AUDIO_CUES.ATTACK_HIT);scene.events.emit('shutdown');expect(handles[0].stop).toHaveBeenCalledOnce();expect(playAudioCue(scene,AUDIO_CUES.ATTACK_HIT)).toBe(false);beginAudioScene(scene);expect(playAudioCue(scene,AUDIO_CUES.ATTACK_HIT)).toBe(true);scene.events.emit('destroy');expect(effectsSnapshot().voices).toBe(0);expect(playAudioCue(scene,AUDIO_CUES.ATTACK_HIT)).toBe(false);});
+});
+
+it('keeps blur and hidden gates independent with no focus replay',async()=>{
+ const win=new EventTarget(),doc=new EventTarget();doc.hidden=false;vi.stubGlobal('window',win);vi.stubGlobal('document',doc);vi.resetModules();
+ const audio=await import('../../src/audio/AudioCuePlayer.js');const scene={events:new EventEmitter(),sound:{add(){return {play:()=>true,stop(){},destroy(){}};}}};audio.beginAudioScene(scene);
+ expect(audio.playAudioCue(scene,audio.AUDIO_CUES.ATTACK_HIT)).toBe(true);win.dispatchEvent(new Event('blur'));expect(audio.effectsSnapshot().voices).toBe(0);doc.hidden=true;win.dispatchEvent(new Event('focus'));expect(audio.playAudioCue(scene,audio.AUDIO_CUES.ATTACK_HIT)).toBe(false);doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));expect(audio.effectsSnapshot().voices).toBe(0);expect(audio.playAudioCue(scene,audio.AUDIO_CUES.ATTACK_HIT)).toBe(true);audio.stopAllEffects();
+});

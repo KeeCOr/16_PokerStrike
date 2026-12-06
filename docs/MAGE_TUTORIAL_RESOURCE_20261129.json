@@ -1,0 +1,8 @@
+{
+  "asset": "src/assets/ui/tutorial-speech-tail.svg",
+  "source": "C:/Users/bada/Documents/Codex/2026-11-04/new-chat-5/outputs/shared-tutorial-ui/speech-tail.svg",
+  "license": "CC0-1.0 (root supplied original shared UI)",
+  "sha256": "eec181b6f075b7fd2b7eb789cf15de3a731566ff42de15ff7002835d59a21d92",
+  "runtime": "src/ui/MageSpeech.js local Vite URL import",
+  "scope": "UI speech pointer; no game art or character imported"
+}

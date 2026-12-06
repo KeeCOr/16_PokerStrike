@@ -1,7 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import EconomyManager from '../../src/economy/EconomyManager.js';
+import RogueliteManager from '../../src/roguelite/RogueliteManager.js';
+import { HAND_RANK } from '../../src/cards/HandEvaluator.js';
+import { UPGRADE_POOL } from '../../src/data/roguelite.js';
 
 describe('EconomyManager', () => {
+  it('applies a selected hand-specific discount to matching ranks across stage resets', () => {
+    const em = new EconomyManager();
+    em.roguelite = new RogueliteManager();
+    em.roguelite.addUpgrade(UPGRADE_POOL.find(upgrade => upgrade.id === 'pair_refine'));
+    expect(em.getReplaceCost(HAND_RANK.ONE_PAIR)).toBe(1);
+    expect(em.getReplaceCost(HAND_RANK.TWO_PAIR)).toBe(2);
+    em.recordReplace();
+    expect(em.getReplaceCost(HAND_RANK.ONE_PAIR)).toBe(2);
+    em.resetForNewStage(1);
+    expect(em.getReplaceCost(HAND_RANK.ONE_PAIR)).toBe(1);
+  });
   it('초기 골드는 20', () => {
     const em = new EconomyManager();
     expect(em.gold).toBe(15);

@@ -15,5 +15,82 @@
         "runtimeSha256": "f7ea9f650e73c034beb37ae9fcb43e82baab3d9731fcfd28091176222457df21"
       }
     }
-  ]
+  ],
+  "bgmIdentity20261104": {
+    "manifest": "docs/audio/BGM_IDENTITY_20261104.json",
+    "date": "2026-11-04",
+    "assets": [
+      {
+        "path": "src/assets/audio/bgm_main_loop.wav",
+        "bytes": 13026538,
+        "sha256": "a2b1c398ed2b1ac25bcdd400123ea0f936cb4244fd69e04db4186f83f3e5ea1d",
+        "title": "한 장의 승부"
+      }
+    ],
+    "actualPlayback": "existing player; exact file path retained",
+    "executableUpdated": false
+  },
+  "audioFeedback20261107": {
+    "version": "0.4.3",
+    "verification": "docs/AUDIO_FEEDBACK_20261107.md",
+    "pairedHtml": "docs/AUDIO_FEEDBACK_20261107.html",
+    "fileInventory": "docs/AUDIO_RESOURCE_INVENTORY_20261107.json",
+    "tests": "145/145 in35files",
+    "sourceSha256": "586d9329a1c5b3db61b9373060f0f99b34180e84132e89729c83a78221260ef2",
+    "bgmPreservedSha256": "a2b1c398ed2b1ac25bcdd400123ea0f936cb4244fd69e04db4186f83f3e5ea1d",
+    "asarRuntimeMatch": "69/69",
+    "artifact": {
+      "projectId": "PokerStrike",
+      "version": "0.4.3",
+      "preview": false,
+      "sha256": "82b88796da6de0f262922ad52d2149b8196e3e217fa98c8cad73ca70ae6a9c90",
+      "artifact": "D:\\CodexOutputs\\PokerStrike\\PokerStrike.exe",
+      "deliveredAt": "2026-11-06T19:34:37.977Z",
+      "bytes": 106253347
+    },
+    "nativeVerification": {
+      "artifact": "D:\\CodexOutputs\\PokerStrike\\PokerStrike.exe",
+      "version": "0.4.3",
+      "entry": "assets/index-BANipVKa.js",
+      "httpFilesCompared": 68,
+      "httpMismatches": [],
+      "bgm": {
+        "duration": 73.846125,
+        "loop": true,
+        "sources": 1
+      },
+      "pageErrors": [],
+      "httpFailures": [],
+      "scope": "actual final EXE menu start click + original BGM + controls + runtime file SHA; full shield pipeline and 3 sizes are source browser checks, not a repeated full native match",
+      "cleanup": "owned portable64740 and all PokerStrike processes0;49216listener0; source43216listener0; screenshots saved0"
+    }
+  },
+  "personaP2Assets20261204": {
+    "date": "2026-12-04",
+    "scope": "Restore three missing files used by the active runtime using exact retained bytes verified against the 0.4.4 physical portable ASAR.",
+    "previousAsarSha256": "8edfa6a801ca21913e107f8b6db1289012441c7004aaa2e662518e63679530b1",
+    "restored": [
+      {
+        "canonical": "public/assets/brand/title-logo.png",
+        "retainedExact": "dist\\assets\\brand\\title-logo.png",
+        "oldPortableEntry": "dist/assets/brand/title-logo.png",
+        "sha256": "f3609d07cccaa8ab1f88fa987d43cd39393dc4c3c287d37a4024e8c3040e8d8c",
+        "bytes": 2592918
+      },
+      {
+        "canonical": "src/assets/art/environment/board-tile-natural.png",
+        "retainedExact": "dist\\assets\\board-tile-natural-Bq3PJDv_.png",
+        "oldPortableEntry": "dist/assets/board-tile-natural-Bq3PJDv_.png",
+        "sha256": "a0e4d48510bcbaebdee1192b854ec4257409acb0231fb96186dbb3048f957d66",
+        "bytes": 1627309
+      },
+      {
+        "canonical": "src/assets/audio/bgm_main_loop.wav",
+        "retainedExact": "dist\\assets\\bgm_main_loop-_Fmbw7SH.wav",
+        "oldPortableEntry": "dist/assets/bgm_main_loop-_Fmbw7SH.wav",
+        "sha256": "a2b1c398ed2b1ac25bcdd400123ea0f936cb4244fd69e04db4186f83f3e5ea1d",
+        "bytes": 13026538
+      }
+    ]
+  }
 }

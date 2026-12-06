@@ -1,104 +1,44 @@
-﻿import Phaser from 'phaser';
+import Phaser from 'phaser';
+import CardUI from '../ui/CardUI.js';
+import { actionFrame } from '../ui/ActionFrame.js';
 
 export default class MenuScene extends Phaser.Scene {
   constructor() { super('MenuScene'); }
-
+  preload() {
+    this.load.image('menu-start-frame', new URL('../assets/ui/generated/button-action-gold.png', import.meta.url).href);
+    this.load.image('menu-guardian', new URL('../assets/art/towers/H-altar-guardian.png', import.meta.url).href);
+    this.load.image('menu-board', new URL('../assets/art/environment/board-tile-natural.png', import.meta.url).href);
+  }
   create() {
-    const W = 640;
-    const H = 960;
-
-    this.add.rectangle(W / 2, H / 2, W, H, 0x0a0f1e);
-    this.add.rectangle(W / 2, 0, W, 4, 0xe8c97a);
-
-    const suits = [
-      { s: '♥', color: '#e05555', x: 80 },
-      { s: '♦', color: '#5b9bd5', x: 240 },
-      { s: '♣', color: '#66bb6a', x: 400 },
-      { s: '♠', color: '#b197fc', x: 560 },
-    ];
-    suits.forEach(({ s, color, x }) => {
-      this.add.text(x, 60, s, { fontSize: '36px', color, alpha: 0.25 }).setOrigin(0.5).setAlpha(0.3);
-    });
-
-    const cardPositions = [
-      { x: 80, y: 240, angle: -18 },
-      { x: 560, y: 240, angle: 18 },
-      { x: 100, y: 680, angle: -12 },
-      { x: 540, y: 680, angle: 12 },
-    ];
-    cardPositions.forEach(({ x, y, angle }) => {
-      const g = this.add.graphics().setAlpha(0.07);
-      g.fillStyle(0xffffff);
-      g.fillRoundedRect(x - 26, y - 38, 52, 76, 6);
-      g.setAngle(angle);
-    });
-
-    this.add.image(W / 2, 226, 'title-logo').setDisplaySize(490, 177);
-
-    this.add.text(W / 2, 310, '포커 족보 기반 타워 디펜스', {
-      fontSize: '15px', color: '#8ab4d4',
+    this.add.rectangle(320, 480, 640, 960, 0x07111d);
+    this.add.image(320, 490, 'menu-board').setDisplaySize(640, 820).setAlpha(0.3);
+    this.add.rectangle(320, 480, 640, 960, 0x07111d, 0.52);
+    this.add.image(320, 148, 'title-logo').setDisplaySize(520, 188);
+    this.add.text(320, 260, '좋은 패가 강한 타워가 됩니다', {
+      fontSize: '26px', color: '#f5e3bc', fontStyle: 'bold',
     }).setOrigin(0.5);
-
-    const boxY = 400;
-    const boxH = 130;
-    this.add.rectangle(W / 2, boxY, 360, boxH, 0x161b22).setStrokeStyle(1, 0x30363d);
-    const lines = [
-      { icon: 'HAND', text: '포커 패로 유닛을 소환하라' },
-      { icon: 'WAVE', text: '웨이브를 막고 강화를 선택하라' },
-      { icon: 'BASE', text: '본진이 무너지면 게임 오버' },
-    ];
-    lines.forEach(({ icon, text }, i) => {
-      const y = boxY - 36 + i * 38;
-      this.add.text(W / 2 - 150, y, icon, { fontSize: '13px', color: '#e8c97a' }).setOrigin(0, 0.5);
-      this.add.text(W / 2 - 88, y, text, { fontSize: '13px', color: '#8b949e' }).setOrigin(0, 0.5);
-    });
-
-    const btnBg = this.add.rectangle(W / 2, 560, 220, 52, 0x1a5e2a)
-      .setStrokeStyle(2, 0x3fb950).setInteractive({ useHandCursor: true });
-    const btnText = this.add.text(W / 2, 560, '게임 시작', {
-      fontSize: '22px', color: '#ffffff', fontStyle: 'bold',
+    // Illustrative pair: reuse the game's cards and guardian art.
+    this.add.image(320, 394, 'menu-guardian').setDisplaySize(170, 170);
+    const cards = new CardUI(this);
+    [{suit:'H',value:'K'},{suit:'D',value:'K'},{suit:'S',value:'Q'},{suit:'C',value:'9'},{suit:'H',value:'7'}]
+      .forEach((card, i) => cards._drawCard(160 + i * 80, 535, card, 1.12));
+    this.add.text(320, 606, '패를 읽고  →  타워 소환  →  웨이브 방어', {
+      fontSize: '21px', color: '#e5ebf2',
     }).setOrigin(0.5);
-
-    btnBg.on('pointerover', () => {
-      btnBg.setFillStyle(0x238636);
-      btnText.setStyle({ color: '#ffdd44' });
-    });
-    btnBg.on('pointerout', () => {
-      btnBg.setFillStyle(0x1a5e2a);
-      btnText.setStyle({ color: '#ffffff' });
-    });
-    btnBg.on('pointerdown', () => this.scene.start('GameScene'));
-
-    const controlsY = 760;
-    this.add.text(W / 2, controlsY, '조작법', {
-      fontSize: '11px', color: '#444c56'
+    const start = actionFrame(this, 320, 710, 'menu-start-frame', 244, 160)
+      .setDepth(12).setName('start-game').setInteractive({useHandCursor:true});
+    this.add.text(320, 710, '게임 시작', {
+      fontSize: '30px', fontStyle: 'bold', color: '#fff4d2',
+    }).setOrigin(0.5).setDepth(13);
+    start.on('pointerover', () => start.setTint(0xffe4a6));
+    start.on('pointerout', () => start.clearTint());
+    start.once('pointerdown', () => this.scene.start('GameScene'));
+    this.add.text(320, 829, '교체로 패를 바꾸고, 공용패로 마법을 만드세요', {
+      fontSize: '20px', color: '#c7d1dc', align:'center', wordWrap:{width:540},
     }).setOrigin(0.5);
-
-    const controls = [
-      '소환 버튼: 현재 패 평가 후 자동 배치',
-      '유닛 클릭: 선택 / 드래그: 이동',
-      '같은 등급 유닛 클릭: 합성',
-      '마법 버튼: 강력한 스킬 발동',
-    ];
-    controls.forEach((line, i) => {
-      this.add.text(W / 2, controlsY + 22 + i * 22, line, {
-        fontSize: '12px', color: '#555d6b',
-      }).setOrigin(0.5);
-    });
-
-    this.add.rectangle(W / 2, H - 4, W, 4, 0xe8c97a).setAlpha(0.4);
-    this.add.text(W / 2, H - 20, 'PokerStrike', {
-      fontSize: '10px', color: '#2d333b'
+    this.add.text(320, 881, '타워 클릭 · 선택 / 드래그 · 이동', {
+      fontSize: '18px', color: '#aabaca',
     }).setOrigin(0.5);
-
-    this.tweens.add({
-      targets: btnBg,
-      scaleX: 1.04,
-      scaleY: 1.04,
-      yoyo: true,
-      repeat: -1,
-      duration: 1200,
-      ease: 'Sine.easeInOut',
-    });
+    this.add.text(320, 919, 'PokerStrike', {fontSize:'16px',color:'#8294a7'}).setOrigin(0.5);
   }
 }

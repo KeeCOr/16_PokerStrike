@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
+import { MageGuide } from '../ui/MageGuide.js';
+import { createMageSpeech } from '../ui/MageSpeech.js';
+import { battleScreenPoint } from '../ui/BattleView.js';
 import HUD from '../ui/HUD.js';
 import CardUI from '../ui/CardUI.js';
+import { getAttackFeedback } from '../ui/AttackFeedback.js';
+import { beginAudioScene } from '../audio/AudioCuePlayer.js';
 import { THEME } from '../theme.js';
 import { ENV_TEXTURES, UI_TEXTURES } from '../assets/art/AssetKeys.js';
 import { BATTLE_FEEDBACK_COLORS, getBattleFeedback, getSummonPayoffCue } from '../ui/BattleFeedback.js';
@@ -9,10 +14,13 @@ import Hand from '../cards/Hand.js';
 import SharedCards from '../cards/SharedCards.js';
 import { evaluateHand, HAND_NAMES, HAND_RANK } from '../cards/HandEvaluator.js';
 import { SKILLS } from '../data/skills.js';
+import { buildMagicPreview } from '../ui/MagicPreview.js';
 import { PANEL_Y } from '../grid/Grid.js';
 import { SUIT_ICONS } from '../cards/Card.js';
 import { applyGoldSuitUpgradeToUnits, createGoldSuitUpgrade, GOLD_SUIT_UPGRADE_COST } from '../roguelite/GoldSuitUpgrade.js';
 import { AUDIO_CUES, playAudioCue } from '../audio/AudioCuePlayer.js';
+import {recordPokerAction} from '../metrics.js';
+import CardActionFeedback from '../ui/CardActionFeedback.js';
 
 export const READABLE_TAB_LAYOUT = {
   TEXT_Y_OFFSET: 2,
@@ -45,8 +53,10 @@ export default class UIScene extends Phaser.Scene {
   constructor() { super('UIScene'); }
 
   create() {
+    beginAudioScene(this);
     this.hud = new HUD(this);
     this.cardUI = new CardUI(this);
+    this._cardActions = new CardActionFeedback(this, this.cardUI);
 
     this.deck = new Deck();
     this.hand = new Hand();
@@ -84,6 +94,11 @@ export default class UIScene extends Phaser.Scene {
       gameScene.events.off('refreshSharedCards', this._onRefreshSharedCards);
       gameScene.events.off('battle-feedback', this._onBattleFeedback);
       gameScene.events.off('attack-feedback', this._onAttackFeedback);
+      this._mageTimer?.remove();
+      this._mageSpeech?.destroy();
+      this._mageSpeech = null;
+      this._cardActions?.dispose();
+      this._cardActions = null;
       this._clearBattleFeedback();
       this._clearAttackFeedback();
     });
@@ -104,6 +119,8 @@ export default class UIScene extends Phaser.Scene {
     playAudioCue(this, AUDIO_CUES.UI_CLICK);
     const gs = this.scene.get('GameScene');
     if (gs?.unitManager) gs.unitManager.hideSummonPreview();
+    this._mageTarget?.setVisible(tab === 'card');
+    this._cardActions?.cancel();
     this._activeTab = tab;
     this._updateReadableTabs();
     this._refreshUI();
@@ -122,7 +139,7 @@ export default class UIScene extends Phaser.Scene {
   _createReadableTab(key, x, y, width, label) {
     const bg = this.textures?.exists?.(UI_TEXTURES.TAB_INACTIVE) && this.add.image
       ? this.add.image(x, y, UI_TEXTURES.TAB_INACTIVE)
-        .setDisplaySize(width + 26, 42)
+        .setDisplaySize(width + 8, 40)
         .setDepth(13)
         .setInteractive({ useHandCursor: true })
       : this.add.rectangle(x, y, width, 32, 0x0a1522, 1)
@@ -130,7 +147,7 @@ export default class UIScene extends Phaser.Scene {
         .setDepth(13)
         .setInteractive({ useHandCursor: true });
     const text = this.add.text(x, y + READABLE_TAB_LAYOUT.TEXT_Y_OFFSET, label, {
-      fontSize: '14px', color: '#c9d6ea', fontStyle: 'bold'
+      fontSize: '19px', color: '#c9d6ea', fontStyle: 'bold'
     }).setOrigin(0.5).setDepth(14).setInteractive({ useHandCursor: true });
     bg.on('pointerdown', () => this._switchTab(key));
     text.on('pointerdown', () => this._switchTab(key));
@@ -157,6 +174,7 @@ export default class UIScene extends Phaser.Scene {
     const gameScene = this.scene.get('GameScene');
     const eco = gameScene.economyManager;
     const cost = eco.getDrawCost();
+    const goldBefore=eco.gold;
     if (!eco.spend(cost)) return;
     playAudioCue(this, AUDIO_CUES.SUMMON_CONFIRM);
     eco.recordSummon();
@@ -164,6 +182,7 @@ export default class UIScene extends Phaser.Scene {
     const { rank, dominantSuit } = evaluateHand(this.hand.cards);
     const rankName = HAND_NAMES[rank];
     const suitLabel = SUIT_ICONS[dominantSuit] || dominantSuit;
+    const usedCards = [...this.hand.cards];
     this.deck.discardMany(this.hand.consumeAll());
 
     for (let i = 0; i < 5; i++) {
@@ -172,15 +191,18 @@ export default class UIScene extends Phaser.Scene {
     }
 
     const placedUnit = gameScene.unitManager.placeUnitRandom(rank, dominantSuit, 1);
+    this._mageGuide?.record('summon', !!placedUnit);
     if (placedUnit) {
       gameScene.recordWaveHandPlay?.({
         rankName,
         suitLabel,
         swing: placedUnit.stats.atk,
       });
+      this._cardActions?.summon(usedCards, placedUnit, gameScene);
     }
     const bonusGold = gameScene.rogueliteManager?.getGoldOnSummon(rank) ?? 0;
     if (bonusGold > 0) eco.addGold(bonusGold);
+    recordPokerAction(gameScene,'summon_committed',{rank,suit:dominantSuit,cost,bonus_gold:bonusGold,gold_before:goldBefore,gold_after:eco.gold,placed:!!placedUnit});
     gameScene.events.emit('battle-feedback', {
       type: 'summon',
       rankName,
@@ -217,12 +239,15 @@ export default class UIScene extends Phaser.Scene {
     const skill = SKILLS[bestRank];
     playAudioCue(this, AUDIO_CUES.MAGIC_CAST);
     gameScene.magicManager.cast(bestRank, bestSuit);
+    this._mageGuide?.record('magic', true);
     if (skill) gameScene.showMagicEffect(bestRank, skill.name, skill.description);
 
     const burnedHand = this.hand.consumeAll();
     const burnedShared = this.sharedCards.consume(this.deck);
     const burnedCount = burnedHand.length + burnedShared.length;
     this.deck.burnMany([...burnedHand, ...burnedShared]);
+    this._cardActions?.burn(burnedHand, burnedShared);
+    recordPokerAction(gameScene,'magic_committed',{rank:bestRank,suit:bestSuit,burned_cards:burnedCount});
     gameScene.events.emit('battle-feedback', {
       type: 'magic',
       skillName: skill?.name,
@@ -243,16 +268,21 @@ export default class UIScene extends Phaser.Scene {
     playAudioCue(this, AUDIO_CUES.UI_CLICK);
     const gameScene = this.scene.get('GameScene');
     const eco = gameScene.economyManager;
-    const cost = eco.getReplaceCost();
+    const rank = this.hand.cards.length === 5 ? evaluateHand(this.hand.cards).rank : undefined;
+    const cost = eco.getReplaceCost(rank);
     if (eco.gold < cost) return;
 
     this.cardUI.enterReplaceMode(this.hand, (idx) => {
+      const goldBefore=eco.gold;
       if (!eco.spend(cost)) return;
       eco.recordReplace();
+      this._mageGuide?.record('replace', true);
       const old = this.hand.removeCard(idx);
       if (old) this.deck.discard(old);
       const newCard = this.deck.draw();
       if (newCard) this.hand.addCard(newCard);
+      this._cardActions?.replacement(old, idx, newCard);
+      recordPokerAction(gameScene,'replacement_committed',{slot:idx,cost,gold_before:goldBefore,gold_after:eco.gold,drew_card:!!newCard});
       playAudioCue(this, AUDIO_CUES.CARD_SELECT);
       this._refreshUI();
     }, () => {
@@ -280,34 +310,21 @@ export default class UIScene extends Phaser.Scene {
     const summonEvaluation = this.hand.cards.length === 5
       ? evaluateHand(this.hand.cards)
       : null;
+    const replaceCost = eco.getReplaceCost(summonEvaluation?.rank);
     const summonPreview = summonEvaluation
       ? {
         hand: HAND_NAMES[summonEvaluation.rank],
         suit: summonEvaluation.dominantSuit,
+        replaceDiscount: eco.getReplaceCost() - replaceCost,
       }
       : null;
 
-    let magicPreview = null;
-    const shared = this.sharedCards.getCards();
-    if (this.hand.cards.length >= 3 && shared.length > 0) {
-      let bestRank = -1;
-      const h = this.hand.cards;
-      for (let a = 0; a < h.length - 2; a++) {
-        for (let b = a + 1; b < h.length - 1; b++) {
-          for (let c = b + 1; c < h.length; c++) {
-            const { rank } = evaluateHand([h[a], h[b], h[c], ...shared]);
-            if (rank > bestRank) bestRank = rank;
-          }
-        }
-      }
-      const skill = SKILLS[bestRank];
-      magicPreview = skill ? `${HAND_NAMES[bestRank]} / ${skill.name}` : null;
-    }
+    const magicPreview = buildMagicPreview(this.hand, this.sharedCards, this.deck);
 
     gameScene.unitManager.showSummonPreview();
     this.cardUI.render(this.hand, this.sharedCards, this.deck.burnCount);
     const buttons = this.cardUI.renderButtons(
-      eco.getDrawCost(), eco.getReplaceCost(),
+      eco.getDrawCost(), replaceCost,
       summonPreview, magicPreview,
     );
 
@@ -323,26 +340,24 @@ export default class UIScene extends Phaser.Scene {
 
   _showAttackFeedback(payload = {}) {
     if (!Number.isFinite(payload.x) || !Number.isFinite(payload.y)) return;
-    const damage = Number.isFinite(payload.damage) ? Math.max(0, Math.round(payload.damage)) : 0;
-    const status = STATUS_LABELS[payload.status] || String(payload.status || '').toUpperCase();
-    const label = payload.kind === 'kill'
-      ? `KO +${damage}`
-      : payload.kind === 'status' && status
-        ? `${status} -${damage}`
-        : `-${damage}`;
-    const color = ATTACK_FEEDBACK_COLORS[payload.kind] || ATTACK_FEEDBACK_COLORS.damage;
-    if (payload.kind === 'kill') {
+    const feedback = getAttackFeedback(payload);
+    if (!feedback) return;
+    const { label } = feedback;
+    const color = payload.kind === 'shield' ? '#9fe8ff' : ATTACK_FEEDBACK_COLORS[payload.kind] || ATTACK_FEEDBACK_COLORS.damage;
+    if (feedback.cue === AUDIO_CUES.ENEMY_KO) {
       playAudioCue(this, AUDIO_CUES.ENEMY_KO);
-    } else {
+    } else if (feedback.cue === AUDIO_CUES.ATTACK_HIT) {
       playAudioCue(this, AUDIO_CUES.ATTACK_HIT);
     }
-    const text = this.add.text(payload.x, payload.y - 28, label, {
+    const point = battleScreenPoint(this.scene?.get?.('GameScene'), payload);
+    const text = this.add.text(point.x, point.y - 28, label, {
       fontSize: '14px',
       color,
       fontStyle: 'bold',
       align: 'center',
     }).setOrigin(0.5).setDepth(32);
     text.setStroke?.('#02070d', 3);
+    this._attackFeedbackObjects ??= [];
     this._attackFeedbackObjects.push(text);
     while (this._attackFeedbackObjects.length > 18) {
       const stale = this._attackFeedbackObjects.shift();
@@ -367,7 +382,8 @@ export default class UIScene extends Phaser.Scene {
   }
   _showBattleFeedback(payload) {
     this._clearBattleFeedback();
-    const feedback = getBattleFeedback(payload);
+    const feedback = getBattleFeedback(payload.payoffCue === `Payoff: ${payload.rankName}`
+      ? { ...payload, payoffCue: null } : payload);
     const x = 320;
     const y = PANEL_Y - 18;
     let bg;
@@ -382,7 +398,7 @@ export default class UIScene extends Phaser.Scene {
         .setDepth(30);
     }
     const text = this.add.text(x, y + 1, feedback.text, {
-      fontSize: '13px',
+      fontSize: '16px',
       color: BATTLE_FEEDBACK_COLORS[feedback.tone] || BATTLE_FEEDBACK_COLORS.info,
       fontStyle: 'bold',
       align: 'center',
@@ -392,8 +408,6 @@ export default class UIScene extends Phaser.Scene {
     this._battleFeedbackObjects = [bg, text];
     this.tweens.add({
       targets: this._battleFeedbackObjects,
-      scaleX: { from: 0.96, to: 1 },
-      scaleY: { from: 0.96, to: 1 },
       alpha: { from: 0.72, to: 1 },
       duration: 120,
       ease: 'Quad.easeOut',
@@ -616,69 +630,33 @@ export default class UIScene extends Phaser.Scene {
   }
 
   _showTutorial() {
-    const steps = [
-      {
-        title: '소환 (Summon)',
-        body: '내 카드 5장의 족보로 타워를 소환합니다.\\n높은 족보일수록 강한 타워가 등장합니다.\\n교체를 많이 하면 소환 비용이 올라갑니다.',
-        color: '#65d9ff',
-      },
-      {
-        title: '교체 (Replace)',
-        body: '원하는 카드 1장을 새 카드로 교체합니다.\\n교체할수록 소환 비용이 높아집니다.\\n소환하면 교체 비용은 초기화됩니다.',
-        color: '#9fd56c',
-      },
-      {
-        title: '마법 (Magic)',
-        body: '내 카드 3장과 공용 카드 2장으로 족보를 만들면 강력한 마법을 발동합니다.\\n마법 사용 후 교체 비용은 초기화됩니다.',
-        color: '#c88cff',
-      },
-    ];
-
-    let stepIdx = 0;
-    const objs = [];
+    if (this._mageSpeech) return;
+    this._mageGuide = new MageGuide();
     const gs = this.scene.get('GameScene');
-    if (gs) gs.input.enabled = false;
-
-    const show = () => {
-      objs.forEach(o => { if (o?.active) o.destroy(); });
-      objs.length = 0;
-
-      const s = steps[stepIdx];
-      const overlay = this.add.rectangle(320, 400, 580, 360, 0x000000, 0.88).setDepth(30);
-      const box = this.add.rectangle(320, 400, 560, 340, THEME.bg.panel, 1).setDepth(30).setStrokeStyle(2, 0x3a6080, 1);
-      const numTxt = this.add.text(320, 262, `${stepIdx + 1} / ${steps.length}`, {
-        fontSize: '11px', color: '#888888'
-      }).setOrigin(0.5).setDepth(31);
-      const titleTxt = this.add.text(320, 288, s.title, {
-        fontSize: '20px', color: s.color, fontStyle: 'bold'
-      }).setOrigin(0.5).setDepth(31);
-      const bodyTxt = this.add.text(320, 370, s.body, {
-        fontSize: '13px', color: '#dddddd', align: 'center',
-        wordWrap: { width: 500 },
-      }).setOrigin(0.5).setDepth(31);
-
-      const isLast = stepIdx >= steps.length - 1;
-      const btnLabel = isLast ? '시작하기' : '다음';
-      const btn = this.add.text(320, 498, btnLabel, {
-        fontSize: '15px', color: '#ffffff',
-        backgroundColor: isLast ? '#1a5e2a' : '#1a3a6a', padding: { x: 20, y: 8 }
-      }).setOrigin(0.5).setDepth(31).setInteractive({ useHandCursor: true });
-      btn.on('pointerover', () => btn.setStyle({ color: '#ffdd44' }));
-      btn.on('pointerout', () => btn.setStyle({ color: '#ffffff' }));
-      btn.once('pointerdown', () => {
-        if (isLast) {
-          objs.forEach(o => { if (o?.active) o.destroy(); });
-          if (gs) gs.input.enabled = true;
-          this.events.emit('tutorialDone');
-        } else {
-          stepIdx++;
-          show();
-        }
-      });
-
-      objs.push(overlay, box, numTxt, titleTxt, bodyTxt, btn);
+    let startupReleased = false;
+    const update = () => {
+      const eco = gs.economyManager;
+      const rank = this.hand.cards.length === 5 ? evaluateHand(this.hand.cards).rank : undefined;
+      this._mageSpeech?.update(this._mageGuide.step({cards:this.hand.cards.length,
+        gold:eco.gold, summonCost:eco.getDrawCost(), replaceCost:eco.getReplaceCost(rank)}));
     };
-
-    show();
+    this._mageSpeech = createMageSpeech({
+      onStart: () => {
+        if (!startupReleased) { startupReleased = true; this.events.emit('tutorialDone'); }
+      },
+      onReplay: () => { this._mageGuide.reset(); update(); },
+      refreshScale: () => {
+        const parent = document.getElementById('game-surface');
+        if (parent) this.scale.setParentSize(parent.clientWidth, parent.clientHeight);
+      },
+      onTarget: step => {
+        this._mageTarget?.destroy();this._mageTarget=null;
+        const x = {summon:318,replace:528,magic:104}[step];
+        if (x && this._activeTab === 'card') this._mageTarget = this.add.rectangle(x,926,
+          step === 'summon' ? 204 : step === 'replace' ? 168 : 172,60)
+          .setFillStyle(0,0).setStrokeStyle(3,0xffe3a0).setDepth(22);
+      },
+    });
+    this._mageTimer = this.time.addEvent({delay:250,loop:true,callback:update});
   }
 }

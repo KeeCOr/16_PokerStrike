@@ -34,6 +34,8 @@ export const UPGRADE_POOL = [
   // ── 경제 강화 ───────────────────────────────────────────────────────────
   { id: 'draw_cheap',      label: '드로우 비용 -2G',            type: 'drawCost',                                             bonus: -2   },
   { id: 'replace_cheap',   label: '교체 기본 비용 -3G',         type: 'replaceCost',                                          bonus: -3   },
+  { id: 'pair_refine',      label: '원페어일 때 교체 -2G',       type: 'replaceCost', handRank: HAND_RANK.ONE_PAIR,             bonus: -2   },
+  { id: 'two_pair_refine',  label: '투페어일 때 교체 -3G',       type: 'replaceCost', handRank: HAND_RANK.TWO_PAIR,             bonus: -3   },
   { id: 'gold_pair',       label: '원페어 소환 시 +5G',         type: 'goldOnSummon',    handRank: HAND_RANK.ONE_PAIR,        amount: 5   },
   { id: 'gold_straight',   label: '스트레이트 소환 시 +8G',     type: 'goldOnSummon',    handRank: HAND_RANK.STRAIGHT,        amount: 8   },
 ];

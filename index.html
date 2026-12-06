@@ -6,10 +6,13 @@
   <title>Card Defense</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+    body { background: #000; width: 100%; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+    #game-surface { flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+    canvas { display: block; }
   </style>
 </head>
 <body>
+  <div id="game-surface"></div>
   <script type="module" src="/src/main.js"></script>
   <script type="module" src="/src/bgm-entry.js"></script>
 </body>

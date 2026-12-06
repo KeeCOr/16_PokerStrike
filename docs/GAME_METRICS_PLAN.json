@@ -1,0 +1,486 @@
+{
+  "schema_version": "1.0.0",
+  "game_id": "game-16",
+  "number": 16,
+  "name": "PokerStrike",
+  "source_root": "C:/work/project-resume/games-latest/16_PS",
+  "gdd_files": [
+    "C:/work/project-resume/games-latest/16_PS/docs/PokerStrike_기획서.md",
+    "C:/work/project-resume/games-latest/16_PS/docs/PokerStrike_기획서.html"
+  ],
+  "status": {
+    "spec": "applied_to_gdd",
+    "runtime_added_this_task": true,
+    "pivot_execution": "generated_runtime_qa"
+  },
+  "core_loop": "패 확인 → 교체/소환/마법 → 자동 전투 → 보상 선택 → 다음 패",
+  "run_unit": "튜토리얼/카운트다운 후 StageManager가 실제 첫 웨이브를 시작한 한 스테이지부터 실제 클리어/기지 사망까지. 전투 전 카드 준비는 run_id=null, phase_id=preparation이다.",
+  "existing_measurement": [
+    "changedata-baseHp registry signal, battle-feedback summon/magic presentation event, waveHandPlays {rankName,suitLabel,swing}, EconomyManager summon/replace counters. Not a complete event ledger."
+  ],
+  "events": [
+    {
+      "name": "session_started",
+      "status": "implemented",
+      "trigger": "createGameMetrics",
+      "hook": {
+        "file": "C:/work/project-resume/games-latest/16_PS/src/vendor/game-metrics.js",
+        "symbol": "createGameMetrics"
+      },
+      "fields": {},
+      "dedupe": "unique event_id; authoritative accepted transition only; run terminal idempotent"
+    },
+    {
+      "name": "collector_health",
+      "status": "implemented",
+      "trigger": "health/exportJSONL",
+      "hook": {
+        "file": "C:/work/project-resume/games-latest/16_PS/src/vendor/game-metrics.js",
+        "symbol": "health/exportJSONL"
+      },
+      "fields": {
+        "dropped_events": "number",
+        "invalid_events": "number",
+        "persistence_errors": "number",
+        "retained_events": "number"
+      },
+      "dedupe": "unique event_id; authoritative accepted transition only; run terminal idempotent"
+    },
+    {
+      "name": "run_started",
+      "status": "implemented",
+      "trigger": "startStage after actual first wave activation",
+      "hook": {
+        "file": "C:/work/project-resume/games-latest/16_PS/src/stages/StageManager.js",
+        "symbol": "startStage after actual first wave activation"
+      },
+      "fields": {
+        "mode_id": "string",
+        "stage_id": "string",
+        "difficulty_id": "string",
+        "previous_run_id": "string"
+      },
+      "dedupe": "unique event_id; authoritative accepted transition only; run terminal idempotent"
+    },
+    {
+      "name": "run_ended",
+      "status": "implemented",
+      "trigger": "_gameOver after gameOver guard / _stageCleared",
+      "hook": {
+        "file": "C:/work/project-resume/games-latest/16_PS/src/scenes/GameScene.js",
+        "symbol": "_gameOver after gameOver guard / _stageCleared"
+      },
+      "fields": {
+        "outcome": "string",
+        "elapsed_ms": "number",
+        "base_hp": "number",
+        "wave": "number"
+      },
+      "dedupe": "unique event_id; authoritative accepted transition only; run terminal idempotent"
+    },
+    {
+      "name": "summon_committed",
+      "status": "implemented",
+      "trigger": "_summon after paid cost, actual placement attempt and bonus",
+      "hook": {
+        "file": "C:/work/project-resume/games-latest/16_PS/src/scenes/UIScene.js",
+        "symbol": "_summon after paid cost, actual placement attempt and bonus"
+      },
+      "fields": {
+        "rank": "number",
+        "suit": "string",
+        "cost": "number",
+        "bonus_gold": "number",
+        "gold_before": "number",
+        "gold_after": "number",
+        "placed": "boolean",
+        "phase_id": "string",
+        "stage_id": "string"
+      },
+      "dedupe": "unique event_id; authoritative accepted transition only; run terminal idempotent"
+    },
+    {
+      "name": "magic_committed",
+      "status": "implemented",
+      "trigger": "_castMagic after actual hand/shared burn",
+      "hook": {
+        "file": "C:/work/project-resume/games-latest/16_PS/src/scenes/UIScene.js",
+        "symbol": "_castMagic after actual hand/shared burn"
+      },
+      "fields": {
+        "rank": "number",
+        "suit": "string",
+        "burned_cards": "number",
+        "phase_id": "string",
+        "stage_id": "string"
+      },
+      "dedupe": "unique event_id; authoritative accepted transition only; run terminal idempotent"
+    },
+    {
+      "name": "replacement_committed",
+      "status": "implemented",
+      "trigger": "_replace accepted card callback after spend and draw",
+      "hook": {
+        "file": "C:/work/project-resume/games-latest/16_PS/src/scenes/UIScene.js",
+        "symbol": "_replace accepted card callback after spend and draw"
+      },
+      "fields": {
+        "slot": "number",
+        "cost": "number",
+        "gold_before": "number",
+        "gold_after": "number",
+        "drew_card": "boolean",
+        "phase_id": "string",
+        "stage_id": "string"
+      },
+      "dedupe": "unique event_id; authoritative accepted transition only; run terminal idempotent"
+    }
+  ],
+  "runtime_event_schemas": {
+    "session_started": {},
+    "collector_health": {
+      "dropped_events": "number",
+      "invalid_events": "number",
+      "persistence_errors": "number",
+      "retained_events": "number"
+    },
+    "run_started": {
+      "mode_id": "string",
+      "stage_id": "string",
+      "difficulty_id": "string",
+      "previous_run_id": "string"
+    },
+    "run_ended": {
+      "outcome": "string",
+      "elapsed_ms": "number",
+      "base_hp": "number",
+      "wave": "number"
+    },
+    "summon_committed": {
+      "rank": "number",
+      "suit": "string",
+      "cost": "number",
+      "bonus_gold": "number",
+      "gold_before": "number",
+      "gold_after": "number",
+      "placed": "boolean",
+      "phase_id": "string",
+      "stage_id": "string"
+    },
+    "magic_committed": {
+      "rank": "number",
+      "suit": "string",
+      "burned_cards": "number",
+      "phase_id": "string",
+      "stage_id": "string"
+    },
+    "replacement_committed": {
+      "slot": "number",
+      "cost": "number",
+      "gold_before": "number",
+      "gold_after": "number",
+      "drew_card": "boolean",
+      "phase_id": "string",
+      "stage_id": "string"
+    }
+  },
+  "metrics": [
+    {
+      "id": "stage_clear_rate",
+      "question": "종결 스테이지의 클리어 비율",
+      "source_events": [
+        "run_ended"
+      ],
+      "analysis_unit": "entity ID declared in calculation; no joined raw-row counts",
+      "filter": "default human/playtest; QA automation explicitly selected separately",
+      "numerator": "win인 distinct run_id",
+      "denominator": "win/loss인 distinct run_id",
+      "unit": "ratio_0_1",
+      "window": "explicit UTC [start,end): run-bound events use run-start cohort; runless preparation transactions use their own UTC timestamp; same-session monotonic wall time includes pause/background",
+      "empty": "ratio/mean/duration denominator 0 -> null; empty COUNT -> 0",
+      "limitations": [
+        "unresolved is not loss",
+        "association is not causal impact",
+        "QA is not human performance"
+      ],
+      "calculation": {
+        "kind": "ratio",
+        "numerator": {
+          "event": "run_ended",
+          "where": {
+            "params.outcome": "win"
+          },
+          "distinct_by": [
+            "run_id"
+          ]
+        },
+        "denominator": {
+          "event": "run_ended",
+          "where": {
+            "params.outcome": [
+              "win",
+              "loss"
+            ]
+          },
+          "distinct_by": [
+            "run_id"
+          ]
+        }
+      }
+    },
+    {
+      "id": "summon_placement_rate",
+      "question": "지불된 소환 중 실제 타워 배치 비율",
+      "source_events": [
+        "summon_committed"
+      ],
+      "analysis_unit": "entity ID declared in calculation; no joined raw-row counts",
+      "filter": "default human/playtest; QA automation explicitly selected separately",
+      "numerator": "placed=true 소환 이벤트 수",
+      "denominator": "비용 지불이 성공한 소환 이벤트 수",
+      "unit": "ratio_0_1",
+      "window": "explicit UTC [start,end): run-bound events use run-start cohort; runless preparation transactions use their own UTC timestamp; same-session monotonic wall time includes pause/background",
+      "empty": "ratio/mean/duration denominator 0 -> null; empty COUNT -> 0",
+      "limitations": [
+        "unresolved is not loss",
+        "association is not causal impact",
+        "QA is not human performance"
+      ],
+      "calculation": {
+        "kind": "ratio",
+        "numerator": {
+          "event": "summon_committed",
+          "where": {
+            "params.placed": true
+          }
+        },
+        "denominator": {
+          "event": "summon_committed"
+        }
+      }
+    },
+    {
+      "id": "mean_summon_cost",
+      "question": "지불된 소환의 실제 골드 비용 평균",
+      "source_events": [
+        "summon_committed"
+      ],
+      "analysis_unit": "entity ID declared in calculation; no joined raw-row counts",
+      "filter": "default human/playtest; QA automation explicitly selected separately",
+      "numerator": "cost 합; 소환 보너스와 구분",
+      "denominator": "성공한 비용 지불 이벤트 수",
+      "unit": "gold/summon",
+      "window": "explicit UTC [start,end): run-bound events use run-start cohort; runless preparation transactions use their own UTC timestamp; same-session monotonic wall time includes pause/background",
+      "empty": "ratio/mean/duration denominator 0 -> null; empty COUNT -> 0",
+      "limitations": [
+        "unresolved is not loss",
+        "association is not causal impact",
+        "QA is not human performance"
+      ],
+      "calculation": {
+        "kind": "mean",
+        "event": "summon_committed",
+        "field": "params.cost"
+      }
+    },
+    {
+      "id": "magic_casts",
+      "question": "실제 손패·공유 카드를 소각한 마법 수",
+      "source_events": [
+        "magic_committed"
+      ],
+      "analysis_unit": "entity ID declared in calculation; no joined raw-row counts",
+      "filter": "default human/playtest; QA automation explicitly selected separately",
+      "numerator": "magic_committed 이벤트 수",
+      "denominator": "해당 없음: COUNT",
+      "unit": "count",
+      "window": "explicit UTC [start,end): run-bound events use run-start cohort; runless preparation transactions use their own UTC timestamp; same-session monotonic wall time includes pause/background",
+      "empty": "ratio/mean/duration denominator 0 -> null; empty COUNT -> 0",
+      "limitations": [
+        "unresolved is not loss",
+        "association is not causal impact",
+        "QA is not human performance"
+      ],
+      "calculation": {
+        "kind": "count",
+        "event": "magic_committed"
+      }
+    },
+    {
+      "id": "stage_duration_ms",
+      "question": "종결 스테이지 관찰 시간 중앙값",
+      "source_events": [
+        "run_started",
+        "run_ended"
+      ],
+      "analysis_unit": "entity ID declared in calculation; no joined raw-row counts",
+      "filter": "default human/playtest; QA automation explicitly selected separately",
+      "numerator": "종결 monotonic_ms - 시작 monotonic_ms",
+      "denominator": "관찰된 종결 스테이지 쌍 수",
+      "unit": "ms",
+      "window": "explicit UTC [start,end): run-bound events use run-start cohort; runless preparation transactions use their own UTC timestamp; same-session monotonic wall time includes pause/background",
+      "empty": "ratio/mean/duration denominator 0 -> null; empty COUNT -> 0",
+      "limitations": [
+        "unresolved is not loss",
+        "association is not causal impact",
+        "QA is not human performance"
+      ],
+      "calculation": {
+        "kind": "duration",
+        "start_event": "run_started",
+        "end_event": "run_ended",
+        "statistic": "median"
+      }
+    }
+  ],
+  "pivots": [
+    {
+      "id": "stage_clear_rate_by_mode",
+      "question": "종결 스테이지의 클리어 비율 by declared mode/build",
+      "source_metrics": [
+        "stage_clear_rate"
+      ],
+      "rows": [
+        "params.stage_id"
+      ],
+      "columns": [
+        "build_id"
+      ],
+      "values": [
+        "stage_clear_rate"
+      ],
+      "filters": [
+        "human/playtest by default; QA explicit"
+      ]
+    },
+    {
+      "id": "summon_placement_rate_by_mode",
+      "question": "지불된 소환 중 실제 타워 배치 비율 by declared mode/build",
+      "source_metrics": [
+        "summon_placement_rate"
+      ],
+      "rows": [
+        "params.phase_id",
+        "params.rank"
+      ],
+      "columns": [
+        "build_id"
+      ],
+      "values": [
+        "summon_placement_rate"
+      ],
+      "filters": [
+        "human/playtest by default; QA explicit"
+      ]
+    },
+    {
+      "id": "mean_summon_cost_by_mode",
+      "question": "지불된 소환의 실제 골드 비용 평균 by declared mode/build",
+      "source_metrics": [
+        "mean_summon_cost"
+      ],
+      "rows": [
+        "params.phase_id"
+      ],
+      "columns": [
+        "build_id"
+      ],
+      "values": [
+        "mean_summon_cost"
+      ],
+      "filters": [
+        "human/playtest by default; QA explicit"
+      ]
+    },
+    {
+      "id": "magic_casts_by_mode",
+      "question": "실제 손패·공유 카드를 소각한 마법 수 by declared mode/build",
+      "source_metrics": [
+        "magic_casts"
+      ],
+      "rows": [
+        "params.rank",
+        "params.suit"
+      ],
+      "columns": [
+        "build_id"
+      ],
+      "values": [
+        "magic_casts"
+      ],
+      "filters": [
+        "human/playtest by default; QA explicit"
+      ]
+    },
+    {
+      "id": "stage_duration_ms_by_mode",
+      "question": "종결 스테이지 관찰 시간 중앙값 by declared mode/build",
+      "source_metrics": [
+        "stage_duration_ms"
+      ],
+      "rows": [
+        "params.stage_id"
+      ],
+      "columns": [
+        "build_id"
+      ],
+      "values": [
+        "stage_duration_ms"
+      ],
+      "filters": [
+        "human/playtest by default; QA explicit"
+      ]
+    }
+  ],
+  "implementation_plan": [
+    "Reuse shared bounded local adapter; no network SDK",
+    "Collect accepted lifecycle/core action/result at source hooks",
+    "Compare isolated actual runtime JSONL with offline metric/pivot output",
+    "Document remaining offered-opportunity/economy instrumentation as proposed",
+    "Deliver existing supported build and verify exact runtime payload"
+  ],
+  "validation_cases": [
+    "Existing Vitest147/147; final phase-boundary correction scoped5/5; missing collector red confirmed",
+    "Paid full-board placement false, insufficient balance no event, actual7card burn, duplicate stage terminal once, post-terminal preparation run_id=null",
+    "Actual muted isolated browser pointer title/tutorial/firstwave/summon/replace/magic; controlled0HP result yields one loss; no browser errors"
+  ],
+  "limitations": [
+    "현재 5개 실제 지표. 전체 골드 원장·웨이브 선택지 제공 분모·덱 소진 위험 노출은 후속 제안이다.",
+    "paid 소환과 placed 타워를 구분한다. 타워 배치 실패 시 기존 비용 소비 규칙을 변경하지 않았다.",
+    "교체는 선택 모달 열기 대신 실제 카드 선택과 지불 뒤 기록한다. 준비 단계는 스테이지 승패 분모에 포함하지 않는다.",
+    "브라우저 QA는 실제 버튼/타워/카드 변경을 사용했고 종결은0HP 제어 fixture이다. 자연 스테이지 완주 수치가 아니다.",
+    "프로젝트 정책에 따라 웹 빌드만 갱신했다. EXE 미생성/미교체. 런타임 검증은 source Vite renderer이며 최종 웹 번들 해시/포함 문자열은 별도로 확인했다."
+  ],
+  "proposed_followups": [
+    "wave_clear",
+    "hand_decision_mix",
+    "summon_delivery",
+    "reward_pick"
+  ],
+  "runtime_vendor": [
+    {
+      "source": "C:/work/project-resume/tools/game-metrics/runtime/game-metrics.js",
+      "destination": "src/vendor/game-metrics.js",
+      "version": "1.0.1",
+      "sha256": "d71e8aa214e078055b6e5054f19ac99efef26199d2a6dcdd7c121dbe2cf455bc"
+    }
+  ],
+  "verification": {
+    "qa_log": "D:/CodexBuilds/current/game-metrics-16-runtime-qa.jsonl",
+    "pivots": "D:/CodexBuilds/current/game-metrics-16-pivots",
+    "tests": "Vitest147/147 + final scoped5/5 + actual muted browser flow6events,0errors; retained hook QA 0.4.3-metrics2; current SDK1.0.1 actual storage/export/version/quota checks passed",
+    "build": "Vite production web build passed; 68 current dist files inventoried; actual dist app boot SDK1.0.1; no portable per project AGENTS",
+    "final_executable": "not_created_web_only_project_policy",
+    "runtime_manifest": "C:/Users/bada/Documents/Codex/2026-10-20/new-chat/metrics-16-payload.json",
+    "web_output": "C:/work/project-resume/games-latest/16_PS/dist",
+    "runtime_file_count": 68,
+    "qa_build_ids": [
+      "0.4.3-metrics2"
+    ],
+    "collector_refresh": "Current vendored SDK1.0.1 exact d71e8aa214e078055b6e5054f19ac99efef26199d2a6dcdd7c121dbe2cf455bc; actual browser per-game storage/download/reload/quota/version assertions passed in metrics-A-storage-refresh.json. Gameplay QA build IDs retained explicitly; same event contract.",
+    "current_storage_check": "C:/Users/bada/Documents/Codex/2026-10-20/new-chat/metrics-A-storage-refresh.json",
+    "current_renderer_check": "C:/Users/bada/Documents/Codex/2026-10-20/new-chat/metrics-A-final-renderer-refresh.json",
+    "current_collector_version": "1.0.1"
+  },
+  "build_id": "0.4.3-metrics3"
+}

@@ -1,4 +1,5 @@
-﻿import Unit, { SHAPE_DEF } from './Unit.js';
+import { battlePointer } from '../ui/BattleView.js';
+import Unit, { SHAPE_DEF } from './Unit.js';
 import { getUnitStats, ROLE } from './UnitData.js';
 import { CELL_UNIT, CELL_EMPTY, GRID_COLS, GRID_ROWS, CELL_SIZE, PANEL_Y } from '../grid/Grid.js';
 import { HAND_RANK } from '../cards/HandEvaluator.js';
@@ -320,7 +321,8 @@ export default class UnitManager {
       this._cancelActiveDrag();
       if (ptr.y > PANEL_Y) return;
       this._pointerDownActive = true;
-      const { col, row } = scene.grid.worldToCell(ptr.x, ptr.y);
+      const point = battlePointer(scene, ptr);
+      const { col, row } = scene.grid.worldToCell(point.x, point.y);
       this._pointerDownUnit = this.units.find(u => u.col === col && u.row === row) ?? null;
       this._dragStartX = ptr.x;
       this._dragStartY = ptr.y;
@@ -345,9 +347,10 @@ export default class UnitManager {
         this._applyDimForUnit(this._pointerDownUnit);
       }
       if (this._isDragging) {
-        this._dragIndicator?.setPosition(ptr.x, ptr.y);
-        this._dragRangeDecal?.setPosition(ptr.x, ptr.y);
-        const { col, row } = scene.grid.worldToCell(ptr.x, ptr.y);
+        const point = battlePointer(scene, ptr);
+        this._dragIndicator?.setPosition(point.x, point.y);
+        this._dragRangeDecal?.setPosition(point.x, point.y);
+        const { col, row } = scene.grid.worldToCell(point.x, point.y);
         const canDrop = this._isValidPlacement(col, row) && scene.grid.isWalkable(col, row) &&
           !(scene.enemyManager && scene.enemyManager.isEnemyAt(col, row));
         if (this._dragIndicator) {
@@ -368,7 +371,8 @@ export default class UnitManager {
       if (!this._pointerDownActive) return;
 
       if (this._isDragging && this._pointerDownUnit) {
-        const { col, row } = scene.grid.worldToCell(ptr.x, ptr.y);
+        const point = battlePointer(scene, ptr);
+        const { col, row } = scene.grid.worldToCell(point.x, point.y);
         const dragUnit = this._pointerDownUnit;
         const dropTarget = this.units.find(u => u.col === col && u.row === row && u !== dragUnit);
 
@@ -414,7 +418,8 @@ export default class UnitManager {
   _handleClick(ptr) {
     if (ptr.y > PANEL_Y) return;
     const scene = this.scene;
-    const { col, row } = scene.grid.worldToCell(ptr.x, ptr.y);
+    const point = battlePointer(scene, ptr);
+    const { col, row } = scene.grid.worldToCell(point.x, point.y);
     const clicked = this.units.find(u => u.col === col && u.row === row);
 
     if (clicked) {

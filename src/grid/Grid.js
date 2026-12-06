@@ -9,8 +9,8 @@ export const CELL_UNIT = 2;
 
 export const GRID_OFFSET_X = (GAME_WIDTH - GRID_COLS * CELL_SIZE) / 2; // 54
 export const GRID_OFFSET_Y = 52;
-// Bottom panel starts after the board with a small breathing gap.
-export const PANEL_Y = 752;
+// Dock starts below the display-scaled board; simulation cells stay unchanged.
+export const PANEL_Y = 680;
 
 export default class Grid {
   constructor() {
